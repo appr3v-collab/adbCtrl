@@ -176,7 +176,15 @@ class ADBPhoneRemote:
         threading.Thread(target=task, daemon=True).start()
 
     def update_status(self, message):
-        self.root.after(0, lambda: self.status_label.config(text=message[:95]))
+        msg = message[:95]
+        low = msg.lower()
+        if any(k in low for k in ("error", "failed", "not found", "invalid", "unauthorized", "timed out")):
+            fg = "#ff6b6b"
+        elif any(k in low for k in ("recording", "streaming", "pairing", "connecting", "detecting", "pulling", "installing")):
+            fg = "#ffd166"
+        else:
+            fg = "#51cf66"
+        self.root.after(0, lambda: self.status_label.config(text=msg, foreground=fg))
 
     def refresh_devices(self):
         def task():
@@ -1371,7 +1379,7 @@ class ADBPhoneRemote:
         ttk.Button(top_bar, text="Connect", width=8, command=self.connect_wifi).pack(side="left", padx=2)
         ttk.Button(top_bar, text="Auto Wi-Fi", width=10, command=self.auto_wifi_setup).pack(side="left", padx=2)
         ttk.Button(top_bar, text="Pair", width=6, command=self.pair_wifi_dialog).pack(side="left", padx=2)
-        ttk.Button(top_bar, text="Scan", width=6, command=self.discover_mdns_devices).pack(side="left", padx=2)
+        ttk.Button(top_bar, text="📡 Scan", width=6, command=self.discover_mdns_devices).pack(side="left", padx=2)
         ttk.Button(top_bar, text="Specs", width=7, command=self.device_specs_dialog).pack(side="left", padx=2)
         ttk.Button(top_bar, text="Theme", width=7, command=self.toggle_theme).pack(side="right", padx=(4, 0))
         ttk.Checkbutton(top_bar, text="Awake", variable=self.stay_awake, command=self.toggle_stay_awake).pack(side="right", padx=(6, 0))
@@ -1387,7 +1395,7 @@ class ADBPhoneRemote:
         p_ctrl = ttk.Frame(self.right_col)
         p_ctrl.pack(fill="x", padx=6, pady=4)
         ttk.Button(p_ctrl, text="Refresh", command=self.capture_preview).pack(side="left", padx=(0, 4))
-        ttk.Button(p_ctrl, text="UI Inspect", command=self.ui_inspector_dialog).pack(side="left")
+        ttk.Button(p_ctrl, text="🔍 Inspect", command=self.ui_inspector_dialog).pack(side="left")
         ttk.Checkbutton(p_ctrl, text="Auto (1.2s)", variable=self.auto_refresh, command=self.capture_preview).pack(side="right")
         ttk.Checkbutton(p_ctrl, text="Stream (15fps)", variable=self.live_stream, command=self.toggle_live_stream).pack(side="right", padx=4)
         ttk.Checkbutton(p_ctrl, text="Draw", variable=self.draw_mode, command=lambda: self.crop_mode.set(False) if self.draw_mode.get() else None).pack(side="right", padx=3)
@@ -1418,7 +1426,7 @@ class ADBPhoneRemote:
         btn_grid.pack(fill="x", padx=6, pady=4)
         for c in range(6):
             btn_grid.columnconfigure(c, weight=1, uniform="hw")
-        for idx, (lbl, cmd) in enumerate([("Power", lambda: self.send_keyevent(26)), ("Vol -", lambda: self.send_keyevent(25)), ("Vol +", lambda: self.send_keyevent(24)), ("Mute", lambda: self.send_keyevent(164)), ("Rotate", self.toggle_rotation_lock), ("Unlock", self.unlock_phone)]):
+        for idx, (lbl, cmd) in enumerate([("⏻ Power", lambda: self.send_keyevent(26)), ("Vol -", lambda: self.send_keyevent(25)), ("Vol +", lambda: self.send_keyevent(24)), ("Mute", lambda: self.send_keyevent(164)), ("Rotate", self.toggle_rotation_lock), ("🔓 Unlock", self.unlock_phone)]):
             ttk.Button(btn_grid, text=lbl, command=cmd).grid(row=0, column=idx, sticky="ew", padx=2)
         b_row = ttk.Frame(hw_frame)
         b_row.pack(fill="x", padx=8, pady=(2, 4))
@@ -1500,8 +1508,8 @@ class ADBPhoneRemote:
         t_grid.pack(fill="x", padx=6, pady=4)
         for c in range(4):
             t_grid.columnconfigure(c, weight=1, uniform="tl")
-        ttk.Button(t_grid, text="Mirror", command=self.launch_scrcpy).grid(row=0, column=0, sticky="ew", padx=2, pady=2)
-        ttk.Button(t_grid, text="Save PNG", command=self.pull_screenshot).grid(row=0, column=1, sticky="ew", padx=2, pady=2)
+        ttk.Button(t_grid, text="🖥 Mirror", command=self.launch_scrcpy).grid(row=0, column=0, sticky="ew", padx=2, pady=2)
+        ttk.Button(t_grid, text="📸 Save PNG", command=self.pull_screenshot).grid(row=0, column=1, sticky="ew", padx=2, pady=2)
         ttk.Button(t_grid, textvariable=self.rec_btn_text, command=self.toggle_screenrecord).grid(row=0, column=2, sticky="ew", padx=2, pady=2)
         ttk.Button(t_grid, text="Ports", command=self.port_forward_dialog).grid(row=0, column=3, sticky="ew", padx=2, pady=2)
         ttk.Button(t_grid, text="Send File", command=self.push_file_dialog).grid(row=1, column=0, sticky="ew", padx=2, pady=2)
@@ -1621,24 +1629,24 @@ class ADBPhoneRemote:
             "Refresh": "Scan for connected USB and Wi-Fi ADB devices.",
             "Connect": "Connect wirelessly to the selected IP:Port (defaults to :5555).",
             "Auto Wi-Fi": "Detect USB phone IP, enable TCP/IP 5555, and connect over Wi-Fi.",
-            "Scan": "Auto-discover Android 11+ Wireless Debugging devices via mDNS (adb mdns services).",
+            "📡 Scan": "Auto-discover Android 11+ Wireless Debugging devices via mDNS (adb mdns services).",
             "Pair": "Pair an Android 11+ device using a 6-digit Wireless Debugging code.",
             "Specs": "View device model, Android API, CPU, RAM, storage, and Wi-Fi IP.",
             "Awake": "Keep the phone display awake while connected (svc power stayon).",
             "Theme": "Cycle UI theme: Dark -> Light -> Default system theme.",
             "Refresh Screen": "Capture a fresh screenshot from the phone into the preview pane.",
-            "UI Inspect": "Dump screen UI hierarchy and double-click any element to tap it.",
+            "🔍 Inspect": "Dump screen UI hierarchy and double-click any element to tap it.",
             "Auto (1.2s)": "Automatically refresh the screen preview every 1.2 seconds.",
             "Crop": "Drag a rectangular box on the live preview to save a cropped PNG screenshot of that region.",
             "Draw": "Toggle freehand drawing mode on the live screen preview (sends continuous touch stroke to phone).",
             "Clear Ink": "Erase local cyan drawing lines from the preview canvas.",
             "Stream (15fps)": "Stream live H.264 video via ffmpeg for smooth ~15 FPS preview.",
-            "Power": "Wake or lock the phone screen (KEYCODE_POWER).",
+            "⏻ Power": "Wake or lock the phone screen (KEYCODE_POWER).",
             "Vol -": "Decrease media/ring volume.",
             "Vol +": "Increase media/ring volume.",
             "Mute": "Mute or unmute device audio.",
             "Rotate": "Toggle Auto-Rotate lock on or off (accelerometer_rotation).",
-            "Unlock": "Unlock phone via PIN/Password or clickable 3x3 Pattern Grid.",
+            "🔓 Unlock": "Unlock phone via PIN/Password or clickable 3x3 Pattern Grid.",
             "Notifs": "Pull down the Android notification shade.",
             "Settings": "Expand the Android Quick Settings panel.",
             "Collapse": "Collapse the notification shade / Quick Settings.",
@@ -1667,8 +1675,8 @@ class ADBPhoneRemote:
             "Enter": "Send Android Enter keycode (66).",
             "Backspace": "Delete character on phone (also bound to PC Backspace).",
             "Ctrl + S": "Send Ctrl+S shortcut combination (Android 13+).",
-            "Mirror": "Launch external scrcpy window for 60fps hardware mirroring.",
-            "Save PNG": "Save a full-resolution screenshot to ./phone_screen.png.",
+            "🖥 Mirror": "Launch external scrcpy window for 60fps hardware mirroring.",
+            "📸 Save PNG": "Save a full-resolution screenshot to ./phone_screen.png.",
             "Record MP4": "Record phone screen video and pull MP4 to PC when stopped.",
             "Stop & Pull": "Stop recording and download the MP4 video to PC.",
             "Ports": "Configure adb reverse (Phone->PC) or adb forward (PC->Phone) ports.",

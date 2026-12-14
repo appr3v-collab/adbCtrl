@@ -37,7 +37,8 @@ Python Virtual Environment Packages (`.venv`):
 2. GLOBAL TOP BAR: CONNECTION, PAIRING, AWAKE & TELEMETRY
 ====================================================================
 The persistent top bar stays visible across every tab, while the
-global bottom status bar displays live command feedback alongside a
+global bottom status bar displays Color-Coded live feedback
+(green = OK, amber = in-progress, red = error) alongside a
 [Restart ADB] button (`adb kill-server`) for instant recovery.
 
 A. Preparing Your Android Device:
