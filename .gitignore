@@ -1,0 +1,11 @@
+.venv/
+dist/
+build/
+__pycache__/
+*.spec
+*.pyc
+.coverage
+phone_screen.png
+phone_rec_*.mp4
+phone_crop_*.png
+*.apk

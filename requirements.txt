@@ -1,0 +1,5 @@
+pillow
+tkinterdnd2
+sv-ttk
+pyinstaller
+coverage
