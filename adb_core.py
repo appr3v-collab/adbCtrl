@@ -87,6 +87,17 @@ class ADBCore:
         return f"Bat: {lvl.group(1)}%{chg} | {t_str}"
 
     @staticmethod
+    def parse_mdns_services(mdns_output):
+        found = []
+        for line in mdns_output.splitlines():
+            # Format: <instance>	_adb-tls-connect._tcp.	<ip>:<port>
+            if "_adb-tls-connect._tcp" in line:
+                m = re.search(r"(\d+\.\d+\.\d+\.\d+:\d+)", line)
+                if m and m.group(1) not in found:
+                    found.append(m.group(1))
+        return found
+
+    @staticmethod
     def exec_sync(args, device=None, timeout=8):
         cmd = ADBCore.build_cmd(args, device=device)
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)

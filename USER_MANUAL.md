@@ -60,7 +60,10 @@ C. 1-Click Auto Wi-Fi Setup:
      route`, switches the phone to `adb tcpip 5555`, and connects to
      `<IP>:5555`. You can then unplug the USB cable.
 
-D. Android 11+ Wireless Pairing (`adb pair`):
+D. Android 11+ Wireless Pairing & mDNS Auto-Discovery:
+  - [Scan]: Queries `adb mdns services` to detect Wireless Debugging
+    devices (`_adb-tls-connect._tcp`) on your Wi-Fi network and
+    auto-fills their dynamic `IP:Port` into the top IP dropdown.
   1. On your phone, open Developer Options -> Wireless Debugging
      -> tap "Pair device with pairing code".
   2. Click [Pair] in the top bar, enter the `IP:Port` and 6-digit

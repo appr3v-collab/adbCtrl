@@ -249,6 +249,26 @@ class ADBPhoneRemote:
             threading.Thread(target=switch, daemon=True).start()
         self.run_adb(["shell", "ip", "route"], callback=on_route)
 
+    def discover_mdns_devices(self):
+        def task():
+            try:
+                res = subprocess.run(["adb", "mdns", "services"], capture_output=True, text=True, timeout=4)
+                found = ADBCore.parse_mdns_services(res.stdout)
+                if found:
+                    def apply_found():
+                        merged = list(dict.fromkeys(found + self.ip_history))[:8]
+                        self.ip_history = merged
+                        self.ip_combo["values"] = merged
+                        self.ip_var.set(found[0])
+                        self.update_status(f"mDNS found {len(found)} wireless device(s): {found[0]}")
+                    self.root.after(0, apply_found)
+                else:
+                    self.update_status("No mDNS Wireless Debugging services found.")
+            except Exception as e:
+                self.update_status(f"mDNS scan error: {e}")
+
+        threading.Thread(target=task, daemon=True).start()
+
     def pair_wifi_dialog(self):
         win = tk.Toplevel(self.root)
         win.title("Android 11+ Wireless Pairing")
@@ -1351,6 +1371,7 @@ class ADBPhoneRemote:
         ttk.Button(top_bar, text="Connect", width=8, command=self.connect_wifi).pack(side="left", padx=2)
         ttk.Button(top_bar, text="Auto Wi-Fi", width=10, command=self.auto_wifi_setup).pack(side="left", padx=2)
         ttk.Button(top_bar, text="Pair", width=6, command=self.pair_wifi_dialog).pack(side="left", padx=2)
+        ttk.Button(top_bar, text="Scan", width=6, command=self.discover_mdns_devices).pack(side="left", padx=2)
         ttk.Button(top_bar, text="Specs", width=7, command=self.device_specs_dialog).pack(side="left", padx=2)
         ttk.Button(top_bar, text="Theme", width=7, command=self.toggle_theme).pack(side="right", padx=(4, 0))
         ttk.Checkbutton(top_bar, text="Awake", variable=self.stay_awake, command=self.toggle_stay_awake).pack(side="right", padx=(6, 0))
@@ -1600,6 +1621,7 @@ class ADBPhoneRemote:
             "Refresh": "Scan for connected USB and Wi-Fi ADB devices.",
             "Connect": "Connect wirelessly to the selected IP:Port (defaults to :5555).",
             "Auto Wi-Fi": "Detect USB phone IP, enable TCP/IP 5555, and connect over Wi-Fi.",
+            "Scan": "Auto-discover Android 11+ Wireless Debugging devices via mDNS (adb mdns services).",
             "Pair": "Pair an Android 11+ device using a 6-digit Wireless Debugging code.",
             "Specs": "View device model, Android API, CPU, RAM, storage, and Wi-Fi IP.",
             "Awake": "Keep the phone display awake while connected (svc power stayon).",
