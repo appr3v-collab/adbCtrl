@@ -9,6 +9,8 @@ import time
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from PIL import Image, ImageTk
+from adb_core import ADBCore
+from ui_dialogs import ToolTip, open_add_macro_dialog, open_popout_manual
 
 try:
     from tkinterdnd2 import DND_FILES, TkinterDnD
@@ -199,11 +201,14 @@ class ADBPhoneRemote:
         threading.Thread(target=task, daemon=True).start()
 
     def save_config(self):
-        try:
-            with open(self.cfg_file, "w", encoding="utf-8") as cf:
-                json.dump({"history": self.ip_history, "macros": self.custom_macros, "pin": self.saved_pin, "touch_seq": self.touch_seq, "theme": self.theme_mode, "sash_pos": self.sash_pos}, cf)
-        except Exception:
-            pass
+        ADBCore(self.cfg_file).save_config({
+            "history": self.ip_history,
+            "macros": self.custom_macros,
+            "pin": self.saved_pin,
+            "touch_seq": self.touch_seq,
+            "theme": self.theme_mode,
+            "sash_pos": self.sash_pos,
+        })
 
     def connect_wifi(self, custom_target=None):
         target = (custom_target or self.ip_var.get()).strip()
@@ -445,11 +450,9 @@ class ADBPhoneRemote:
         self.run_adb(["shell", "input", "keyevent", str(keycode)])
 
     def send_raw_string(self, raw_text):
-        if not raw_text:
-            return
-        special = "\\\"'`$&|;<>(){}[]!*?~"
-        escaped = "".join(("\\" + c if c in special else c) for c in raw_text).replace(" ", "%s")
-        self.run_adb(["shell", "input", "text", escaped])
+        escaped = ADBCore.escape_shell_text(raw_text)
+        if escaped:
+            self.run_adb(["shell", "input", "text", escaped])
 
     def send_text(self):
         raw = self.text_var.get()
@@ -1035,16 +1038,7 @@ class ADBPhoneRemote:
             self.manual_text.see(first)
 
     def popout_manual(self):
-        win = tk.Toplevel(self.root)
-        win.title("ADB Phone Controller - User Manual")
-        win.geometry("760x660")
-        sc = ttk.Scrollbar(win)
-        sc.pack(side="right", fill="y")
-        t = tk.Text(win, wrap="word", yscrollcommand=sc.set, font=("DejaVu Sans Mono", 11), bg="#1e1e1e", fg="#f5f5f5", padx=16, pady=16)
-        t.pack(fill="both", expand=True)
-        sc.config(command=t.yview)
-        t.insert("1.0", self.manual_text.get("1.0", "end"))
-        t.config(state="disabled")
+        open_popout_manual(self.root, self.manual_text.get("1.0", "end"))
 
 
     def port_forward_dialog(self):
