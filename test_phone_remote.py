@@ -438,5 +438,34 @@ class TestADBPhoneRemote(unittest.TestCase):
             if os.path.exists(self.app.cfg_file):
                 os.remove(self.app.cfg_file)
 
+
+    def test_mdns_discovery_parsing_and_dropdown(self):
+        from adb_core import ADBCore
+        sample_mdns = (
+            "adb-2A191FDH20048K-9kLmNp._adb-tls-connect._tcp.\t192.168.1.88:41293\n"
+            "adb-2A191FDH20048K._adb-tls-pairing._tcp.\t192.168.1.88:37111\n"
+        )
+        parsed = ADBCore.parse_mdns_services(sample_mdns)
+        self.assertEqual(parsed, ["192.168.1.88:41293"])
+
+        with patch("phone_remote.subprocess.run", return_value=MagicMock(stdout=sample_mdns)), \
+             patch("phone_remote.threading.Thread") as mock_thr, \
+             patch.object(self.app.root, "after", side_effect=lambda ms, fn: fn()):
+            mock_thr.side_effect = lambda target, daemon=True: MagicMock(start=target)
+            self.app.discover_mdns_devices()
+            self.assertEqual(self.app.ip_var.get(), "192.168.1.88:41293")
+            self.assertIn("192.168.1.88:41293", list(self.app.ip_combo["values"]))
+
+    def test_color_coded_status_bar(self):
+        with patch.object(self.app.root, "after", side_effect=lambda ms, fn: fn()):
+            self.app.update_status("Connected: 1 device(s)")
+            self.assertEqual(str(self.app.status_label.cget("foreground")), "#51cf66")
+
+            self.app.update_status("Connecting to 192.168.1.50:5555...")
+            self.assertEqual(str(self.app.status_label.cget("foreground")), "#ffd166")
+
+            self.app.update_status("Error: ADB command timed out.")
+            self.assertEqual(str(self.app.status_label.cget("foreground")), "#ff6b6b")
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
