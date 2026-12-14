@@ -101,6 +101,7 @@ class ADBPhoneRemote:
         self.selected_device = tk.StringVar()
         self.ip_var = tk.StringVar(value=self.ip_history[0])
         self.stay_awake = tk.BooleanVar(value=False)
+        self.broadcast_all = tk.BooleanVar(value=False)
         self.telemetry_var = tk.StringVar(value="Bat: --% | --°C")
         self.text_var = tk.StringVar()
         self.brightness_var = tk.IntVar(value=128)
@@ -154,19 +155,31 @@ class ADBPhoneRemote:
                     pass
         self.root.destroy()
 
+    def get_target_devices(self):
+        vals = [d for d in self.device_combo["values"] if d and d != "No devices found"]
+        if self.broadcast_all.get() and vals:
+            return vals
+        dev = self.selected_device.get()
+        return [dev] if dev and dev != "No devices found" else []
+
     def run_adb(self, args, use_device=True, callback=None):
         def task():
-            cmd = ["adb"]
-            dev = self.selected_device.get()
-            if use_device and dev and dev != "No devices found":
-                cmd.extend(["-s", dev])
-            cmd.extend(args)
+            targets = self.get_target_devices() if use_device else [None]
+            if use_device and not targets:
+                targets = [None]
+            last_out = ""
             try:
-                res = subprocess.run(cmd, capture_output=True, text=True, timeout=8)
-                out = res.stdout.strip() or res.stderr.strip()
-                self.update_status(out if out else f"OK: {' '.join(args)}")
+                for dev in targets:
+                    cmd = ["adb"]
+                    if dev:
+                        cmd.extend(["-s", dev])
+                    cmd.extend(args)
+                    res = subprocess.run(cmd, capture_output=True, text=True, timeout=8)
+                    last_out = res.stdout.strip() or res.stderr.strip()
+                prefix = f"[ALL x{len(targets)}] " if (use_device and self.broadcast_all.get() and len(targets) > 1) else ""
+                self.update_status(prefix + (last_out if last_out else f"OK: {' '.join(args)}"))
                 if callback:
-                    self.root.after(0, lambda: callback(out))
+                    self.root.after(0, lambda o=last_out: callback(o))
             except FileNotFoundError:
                 self.update_status("Error: 'adb' not found in PATH.")
             except subprocess.TimeoutExpired:
@@ -849,13 +862,15 @@ class ADBPhoneRemote:
     def install_apk_file(self, apk_path):
         self.update_status(f"Installing {os.path.basename(apk_path)}...")
         def task():
-            cmd = ["adb"]
-            dev = self.selected_device.get()
-            if dev and dev != "No devices found":
-                cmd.extend(["-s", dev])
+            targets = self.get_target_devices() or [None]
             try:
-                res = subprocess.run(cmd + ["install", "-r", apk_path], capture_output=True, text=True, timeout=60)
-                self.update_status(f"APK: {res.stdout.strip() or res.stderr.strip()}")
+                last_msg = ""
+                for dev in targets:
+                    cmd = ["adb"] + (["-s", dev] if dev else [])
+                    res = subprocess.run(cmd + ["install", "-r", apk_path], capture_output=True, text=True, timeout=60)
+                    last_msg = res.stdout.strip() or res.stderr.strip()
+                prefix = f"[ALL x{len(targets)}] " if (self.broadcast_all.get() and len(targets) > 1) else ""
+                self.update_status(f"{prefix}APK: {last_msg}")
             except Exception as e:
                 self.update_status(f"APK Error: {e}")
         threading.Thread(target=task, daemon=True).start()
@@ -1373,6 +1388,7 @@ class ADBPhoneRemote:
         self.device_combo = ttk.Combobox(top_bar, textvariable=self.selected_device, state="readonly", width=20)
         self.device_combo.pack(side="left", padx=(0, 4))
         ttk.Button(top_bar, text="Refresh", width=8, command=self.refresh_devices).pack(side="left", padx=2)
+        ttk.Checkbutton(top_bar, text="All", variable=self.broadcast_all).pack(side="left", padx=2)
         ttk.Separator(top_bar, orient="vertical").pack(side="left", fill="y", padx=6)
         self.ip_combo = ttk.Combobox(top_bar, textvariable=self.ip_var, values=self.ip_history, width=18)
         self.ip_combo.pack(side="left", padx=2)
@@ -1626,6 +1642,7 @@ class ADBPhoneRemote:
 
     def attach_tooltips(self):
         hints = {
+            "All": "Broadcast taps, swipes, text inputs, shell commands, and APK installs to ALL connected devices simultaneously.",
             "Refresh": "Scan for connected USB and Wi-Fi ADB devices.",
             "Connect": "Connect wirelessly to the selected IP:Port (defaults to :5555).",
             "Auto Wi-Fi": "Detect USB phone IP, enable TCP/IP 5555, and connect over Wi-Fi.",

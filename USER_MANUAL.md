@@ -53,6 +53,9 @@ B. Connecting via USB:
      prompt.
   3. Click [Refresh] in the top-left dropdown. Every ADB command
      automatically targets the selected serial/IP via `-s <device>`.
+  4. [All] (Multi-Device Broadcast): Check [All] next to [Refresh]
+     to fan out taps, swipes, text inputs, shell commands, and APK
+     installs to EVERY connected device simultaneously.
 
 C. 1-Click Auto Wi-Fi Setup:
   1. Ensure your PC and phone are on the same Wi-Fi network and

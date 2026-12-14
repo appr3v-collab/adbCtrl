@@ -467,5 +467,20 @@ class TestADBPhoneRemote(unittest.TestCase):
             self.app.update_status("Error: ADB command timed out.")
             self.assertEqual(str(self.app.status_label.cget("foreground")), "#ff6b6b")
 
+
+    def test_multi_device_broadcast_mode(self):
+        self.app.device_combo["values"] = ["emulator-5554", "192.168.1.50:5555"]
+        self.app.selected_device.set("emulator-5554")
+        self.app.broadcast_all.set(True)
+
+        with patch("phone_remote.subprocess.run", return_value=MagicMock(stdout="")) as mock_run, \
+             patch("phone_remote.threading.Thread") as mock_thr, \
+             patch.object(self.app.root, "after", side_effect=lambda ms, fn: fn()):
+            mock_thr.side_effect = lambda target, daemon=True: MagicMock(start=target)
+            self.app.run_adb(["shell", "input", "keyevent", "3"])
+            self.assertEqual(mock_run.call_count, 2)
+            self.assertEqual(mock_run.call_args_list[0][0][0][:3], ["adb", "-s", "emulator-5554"])
+            self.assertEqual(mock_run.call_args_list[1][0][0][:3], ["adb", "-s", "192.168.1.50:5555"])
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
